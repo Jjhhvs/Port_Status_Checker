@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Port Status Checker — Cybersecurity Dashboard</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <div class="container">
+    <!-- Top Header -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z" />
+            <circle cx="12" cy="11" r="3" />
+          </svg>
+        </div>
+        <div>
+          <h1>Port Status Checker</h1>
+          <p class="subtitle">Beginner-Friendly TCP Socket Port Scanner &amp; Service Inspector</p>
+        </div>
+      </div>
+
+      <div class="security-pill" title="Ethical Scanning Policy">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <span>Authorized Local &amp; Owned Systems Only</span>
+      </div>
+    </header>
+
+    <!-- Ethical Use Notice -->
+    <section class="notice-banner" aria-label="Security Guidelines">
+      <svg class="notice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="12" cy="12" r="10" />
+        <line x1="12" y1="8" x2="12" y2="12" />
+        <line x1="12" y1="16" x2="12.01" y2="16" />
+      </svg>
+      <p>
+        <strong>Responsible Use:</strong> Only scan <code>localhost</code> (<code>127.0.0.1</code>), systems you own,
+        or networks where you have explicit permission. Scans are capped at 100 ports per run to stay non-aggressive.
+      </p>
+    </section>
+
+    <!-- Scan Input Card -->
+    <main>
+      <section class="card scan-card" aria-labelledby="scan-form-title">
+        <div class="card-header">
+          <h2 id="scan-form-title">Scan Configuration</h2>
+          <button type="button" id="fill-localhost-btn" class="btn btn-ghost btn-sm">
+            Use Localhost (127.0.0.1)
+          </button>
+        </div>
+
+        <form id="scan-form" novalidate>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="target-input">Target IP Address or Hostname</label>
+              <input
+                type="text"
+                id="target-input"
+                name="target"
+                placeholder="e.g., 127.0.0.1 or localhost"
+                value="127.0.0.1"
+                autocomplete="off"
+                required
+              />
+              <small class="field-hint">Enter an IPv4/IPv6 address or hostname without <code>http://</code>.</small>
+            </div>
+
+            <div class="form-group">
+              <label for="ports-input">Port Numbers or Range</label>
+              <input
+                type="text"
+                id="ports-input"
+                name="ports"
+                placeholder="e.g., 22, 80, 443, 5000, 8000-8005"
+                value="21, 22, 80, 443, 3306, 5000, 8000, 8080"
+                autocomplete="off"
+                required
+              />
+              <small class="field-hint">Comma-separated ports or ranges (1–65535, max 100 ports).</small>
+            </div>
+
+            <div class="form-group form-group-sm">
+              <label for="timeout-select">Response Timeout</label>
+              <select id="timeout-select" name="timeout">
+                <option value="1.0">1.0s (Fast)</option>
+                <option value="2.5" selected>2.5s (Balanced)</option>
+                <option value="4.0">4.0s (Thorough)</option>
+              </select>
+              <small class="field-hint">2.5s avoids false timeouts on Windows loopback.</small>
+            </div>
+          </div>
+
+          <!-- Quick Presets -->
+          <div class="presets-row">
+            <span class="presets-label">Quick Presets:</span>
+            <button type="button" class="preset-chip" data-ports="21, 22, 25, 53, 80, 110, 143, 443, 3306, 8080">
+              Common Ports
+            </button>
+            <button type="button" class="preset-chip" data-ports="80, 443, 3000, 5000, 8000, 8080, 8443">
+              Web Services
+            </button>
+            <button type="button" class="preset-chip" data-ports="3000, 5000, 5173, 8000, 8080, 8888">
+              Local Dev
+            </button>
+            <button type="button" class="preset-chip" data-ports="1433, 1521, 3306, 5432, 6379, 27017">
+              Databases
+            </button>
+          </div>
+
+          <!-- Permission Confirmation & Action Buttons -->
+          <div class="form-footer">
+            <label class="checkbox-label">
+              <input type="checkbox" id="permission-checkbox" checked />
+              <span>I confirm I have permission to scan this target.</span>
+            </label>
+
+            <div class="button-group">
+              <button type="button" id="clear-btn" class="btn btn-secondary">
+                Clear Results
+              </button>
+              <button type="submit" id="scan-btn" class="btn btn-primary">
+                <span class="btn-spinner" id="scan-spinner" hidden aria-hidden="true"></span>
+                <span id="scan-btn-text">Scan Ports</span>
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <!-- Error Alert Box -->
+        <div id="error-box" class="alert alert-error" role="alert" hidden>
+          <strong>Input / Scan Error:</strong> <span id="error-message"></span>
+        </div>
+      </section>
+
+      <!-- Summary KPI Cards -->
+      <section class="stats-grid" aria-label="Scan Summary">
+        <div class="stat-card">
+          <span class="stat-label">Ports Scanned</span>
+          <strong class="stat-value" id="stat-total">—</strong>
+        </div>
+        <div class="stat-card stat-open">
+          <span class="stat-label">Open</span>
+          <strong class="stat-value" id="stat-open">—</strong>
+        </div>
+        <div class="stat-card stat-closed">
+          <span class="stat-label">Closed</span>
+          <strong class="stat-value" id="stat-closed">—</strong>
+        </div>
+        <div class="stat-card stat-filtered">
+          <span class="stat-label">Filtered</span>
+          <strong class="stat-value" id="stat-filtered">—</strong>
+        </div>
+      </section>
+
+      <!-- Results Table Card -->
+      <section class="card results-card" aria-labelledby="results-title">
+        <div class="results-header">
+          <div>
+            <h2 id="results-title">Port Scan Results</h2>
+            <p class="scan-meta" id="scan-meta">No scan executed yet. Enter a target and click <strong>Scan Ports</strong>.</p>
+          </div>
+
+          <div class="filter-tabs" role="tablist" aria-label="Filter results by status">
+            <button type="button" class="filter-tab active" data-filter="ALL">All</button>
+            <button type="button" class="filter-tab" data-filter="OPEN">Open</button>
+            <button type="button" class="filter-tab" data-filter="CLOSED">Closed</button>
+            <button type="button" class="filter-tab" data-filter="FILTERED">Filtered</button>
+          </div>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="results-table">
+            <thead>
+              <tr>
+                <th>Port</th>
+                <th>Protocol</th>
+                <th>Common Service</th>
+                <th>Status</th>
+                <th>Response Time</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody id="results-tbody">
+              <tr class="empty-row">
+                <td colspan="6">
+                  Ready to scan. Try scanning <code>127.0.0.1</code> on port <code>5000</code> (this dashboard's own server!) alongside common ports like <code>22, 80, 443</code>.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Beginner Educational Legend -->
+      <section class="card legend-card" aria-labelledby="legend-title">
+        <h3 id="legend-title">How Port Status Is Determined</h3>
+        <div class="legend-grid">
+          <div class="legend-item">
+            <span class="badge badge-open">OPEN</span>
+            <p>The target completed the TCP 3-way handshake, meaning a service is actively listening on that port.</p>
+          </div>
+          <div class="legend-item">
+            <span class="badge badge-closed">CLOSED</span>
+            <p>The target is reachable and immediately replied with a TCP Reset (<code>RST</code>) because no service is listening.</p>
+          </div>
+          <div class="legend-item">
+            <span class="badge badge-filtered">FILTERED</span>
+            <p>No reply arrived before the timeout (or the packet was blocked), usually because a firewall dropped the probe.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

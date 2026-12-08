@@ -1,0 +1,9 @@
+# Port Status Checker Dependencies
+# --------------------------------
+# Runtime: Python 3.9+ (uses only Python's built-in Standard Library:
+# socket, http.server, ipaddress, concurrent.futures, json, argparse).
+# No external third-party packages are required to run the web dashboard or CLI.
+#
+# Running `pip install -r requirements.txt` succeeds cleanly even offline.
+# Optional test runner (built-in `unittest` is also included with Python):
+# pytest>=7.0.0
